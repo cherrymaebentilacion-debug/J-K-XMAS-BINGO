@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Christmas Bingo Cage — Touchscreen TV Edition</title>
+<style>
+  :root {
+    --red: #d32f2f;
+    --red-dark: #8e0000;
+    --green: #1b5e20;
+    --green-bright: #2e7d32;
+    --gold: #f9a825;
+    --gold-bright: #ffd54f;
+    --slate-dark: #181a1f;
+    --slate-mid: #262a33;
+    --cream: #fffdf7;
+    --font-rounded: "Fredoka", "Nunito", "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-rounded);
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #1f5c2e 0%, #0f3d1e 55%, #072210 100%);
+    color: #fff;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ================= CHRISTMAS STRING LIGHTS ================= */
+  .lights-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 36px;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    z-index: 40;
+    pointer-events: none;
+    border-top: 4px solid #122014;
+  }
+  .bulb {
+    width: 14px; height: 22px;
+    border-radius: 50% 50% 45% 45%;
+    margin-top: 4px;
+    position: relative;
+    animation: twinkle 1.7s infinite alternate ease-in-out;
+  }
+  .bulb::before {
+    content: "";
+    position: absolute;
+    top: -5px; left: 4px;
+    width: 6px; height: 5px;
+    background: #222;
+    border-radius: 2px;
+  }
+  .bulb.r { background: #ff5252; box-shadow: 0 0 12px #ff5252; animation-delay: 0s; }
+  .bulb.g { background: #69f0ae; box-shadow: 0 0 12px #69f0ae; animation-delay: 0.4s; }
+  .bulb.y { background: #ffd740; box-shadow: 0 0 12px #ffd740; animation-delay: 0.8s; }
+  .bulb.w { background: #fff8e1; box-shadow: 0 0 12px #fff8e1; animation-delay: 1.2s; }
+  @keyframes twinkle {
+    0% { opacity: 0.55; transform: scale(0.9); }
+    100% { opacity: 1; transform: scale(1.08); }
+  }
+
+  #fx-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* ================= WELCOME SCREEN ================= */
+  #welcome-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px;
+    background: radial-gradient(circle at center, #b71c1c 0%, #6e0000 60%, #3d0000 100%);
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+  #welcome-screen.hidden {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .welcome-card {
+    background: rgba(255, 253, 247, 0.97);
+    color: var(--green);
+    border: 10px solid var(--gold);
+    border-radius: 40px;
+    padding: 46px 56px;
+    max-width: 820px;
+    width: 100%;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .welcome-decos {
+    font-size: clamp(2.8rem, 6vw, 4.4rem);
+    letter-spacing: 12px;
+    margin-bottom: 14px;
+  }
+  .welcome-title {
+    font-size: clamp(2.8rem, 6.5vw, 4.6rem);
+    font-weight: 900;
+    color: var(--red);
+    line-height: 1.06;
+    text-shadow: 3px 4px 0 var(--gold-bright);
+    margin-bottom: 14px;
+  }
+  .welcome-sub {
+    font-size: clamp(1.3rem, 2.8vw, 1.8rem);
+    font-weight: 700;
+    color: #2e7d32;
+    margin-bottom: 34px;
+  }
+  .btn-start {
+    font-family: inherit;
+    font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+    font-weight: 900;
+    padding: 22px 60px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #43a047 0%, #1b5e20 100%);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 10px 0 #0d3b10, 0 16px 32px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s ease;
+  }
+  .btn-start:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn-start:active { transform: translateY(7px); box-shadow: 0 3px 0 #0d3b10; }
+
+  /* ================= MAIN APP ================= */
+  .app {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 1760px;
+    width: 100%;
+    margin: 34px auto 0;
+    padding: 12px 22px 22px;
+    gap: 16px;
+  }
+
+  /* Header Bar */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(139, 0, 0, 0.94);
+    border: 5px solid var(--gold);
+    border-radius: 26px;
+    padding: 12px 22px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 {
+    font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+    font-weight: 900;
+    color: var(--gold-bright);
+    text-shadow: 2px 2px 0 #4a0000;
+  }
+  .counter-pill {
+    background: #fff;
+    color: var(--red-dark);
+    font-weight: 900;
+    font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+    padding: 8px 22px;
+    border-radius: 999px;
+    border: 4px solid var(--gold);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .ctrl-btn {
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 800;
+    padding: 12px 18px;
+    border: 3px solid #fff;
+    border-radius: 15px;
+    cursor: pointer;
+    color: #fff;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+    transition: transform 0.1s, filter 0.15s;
+  }
+  .ctrl-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .ctrl-btn:active { transform: translateY(3px); }
+  .ctrl-btn.music-play { background: #2e7d32; }
+  .ctrl-btn.music-pause { background: #ef6c00; }
+  .ctrl-btn.sfx-btn { background: #1565c0; }
+  .ctrl-btn.sfx-btn.muted { background: #546e7a; }
+  .ctrl-btn.fs-btn { background: #6a1b9a; }
+  .ctrl-btn.reset-btn { background: #c62828; }
+
+  /* Main Stage Grid: Left = Big Cage + Ball Reveal, Right = Masterboard */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 20px;
+    align-items: stretch;
+    flex: 1;
+  }
+
+  /* ================= LEFT: BIG BINGO CAGE STAGE ================= */
+  .cage-stage {
+    background: var(--cream);
+    color: var(--green);
+    border: 8px solid var(--gold);
+    border-radius: 34px;
+    padding: 20px 24px 26px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cage-layout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    width: 100%;
+    flex-wrap: wrap;
+    margin: auto 0;
+  }
+
+  /* Large Touchscreen Wire Bingo Cage */
+  .cage-wrapper {
+    position: relative;
+    width: 400px;
+    height: 410px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .cage-wrapper:active .cage-drum:not(.spinning) {
+    transform: scale(0.98);
+  }
+
+  .cage-stand {
+    position: absolute;
+    bottom: 8px;
+    width: 340px;
+    height: 215px;
+    border-left: 11px solid #1e2228;
+    border-right: 11px solid #1e2228;
+    border-bottom: 11px solid #1e2228;
+    border-radius: 0 0 26px 26px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .cage-drum {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    border: 10px solid #1e2228;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.55), rgba(30,34,40,0.08) 65%, rgba(0,0,0,0.22));
+    box-shadow: inset 0 0 24px rgba(0,0,0,0.28), 0 16px 32px rgba(0,0,0,0.28);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    transition: transform 0.2s ease;
+  }
+
+  .cage-drum.spinning {
+    animation: cageSpin 0.48s linear infinite;
+  }
+
+  @keyframes cageSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  /* Subtle wire cage bars so labeled balls stay easy to read */
+  .wire-ring {
+    position: absolute;
+    border: 3px solid rgba(25, 28, 34, 0.36);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .wire-v1 { width: 100%; height: 46%; }
+  .wire-v2 { width: 46%; height: 100%; }
+  .wire-d1 { width: 100%; height: 100%; border-width: 2.5px; transform: scale(0.76); }
+  .wire-cross {
+    position: absolute;
+    width: 100%; height: 3px;
+    background: rgba(25, 28, 34, 0.36);
+    z-index: 4;
+    pointer-events: none;
+  }
+  .wire-cross.c2 { transform: rotate(60deg); }
+  .wire-cross.c3 { transform: rotate(120deg); }
+
+  /* Labeled Balls Inside the Cage */
+  .drum-balls {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+  }
+  .mini-ball {
+    position: absolute;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    box-shadow:
+      inset -5px -6px 10px rgba(0,0,0,0.32),
+      inset 5px 5px 10px rgba(255,255,255,0.55),
+      0 4px 8px rgba(0,0,0,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 2.5px solid rgba(255,255,255,0.85);
+    padding: 4px;
+    transform: translate(-50%, -50%);
+  }
+  .mini-ball-label {
+    background: rgba(255,255,255,0.92);
+    color: #181a1f;
+    border-radius: 999px;
+    padding: 2px 6px;
+    font-weight: 900;
+    line-height: 1;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .mini-ball-label.single-letter {
+    font-size: 1.7rem;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .mini-ball-label.long-word {
+    font-size: 0.62rem;
+    padding: 3px 5px;
+  }
+
+  .cage-drum.spinning .mini-ball {
+    animation: ballJumble 0.3s ease-in-out infinite alternate;
+  }
+  @keyframes ballJumble {
+    0% { transform: translate(-56%, -56%) scale(0.95); }
+    100% { transform: translate(-44%, -44%) scale(1.05); }
+  }
+
+  .cage-handle {
+    position: absolute;
+    right: -4px;
+    top: 176px;
+    width: 60px;
+    height: 18px;
+    background: #1e2228;
+    border-radius: 10px;
+    z-index: 5;
+    transform-origin: left center;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.35);
+  }
+  .cage-handle::after {
+    content: "";
+    position: absolute;
+    right: -8px; top: -8px;
+    width: 24px; height: 34px;
+    background: #b71c1c;
+    border: 4px solid var(--gold);
+    border-radius: 8px;
+  }
+  .cage-handle.cranking {
+    animation: crankTurn 0.48s linear infinite;
+  }
+  @keyframes crankTurn {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .ball-chute {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 28px;
+    border-bottom: 6px solid #2c313a;
+    border-left: 6px solid #2c313a;
+    border-right: 6px solid #2c313a;
+    border-radius: 0 0 16px 16px;
+    background: rgba(0,0,0,0.08);
+    z-index: 1;
+  }
+
+  /* ================= BIG POPPED BINGO BALL REVEAL ================= */
+  .reveal-zone {
+    flex: 1;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px;
+  }
+
+  .giant-ball {
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 28%, #ff7961, #d32f2f 55%, #7f0000 100%);
+    box-shadow:
+      inset -14px -18px 28px rgba(0,0,0,0.35),
+      inset 12px 12px 24px rgba(255,255,255,0.45),
+      0 20px 38px rgba(0,0,0,0.34);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 7px solid rgba(255,255,255,0.9);
+    position: relative;
+  }
+
+  .ball-inner-circle {
+    width: 168px;
+    height: 168px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #f3f4f6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 5px 12px rgba(0,0,0,0.22);
+    font-size: 6rem;
+    font-weight: 900;
+    color: #181a1f;
+    padding: 12px;
+  }
+  .ball-inner-circle.is-emoji {
+    font-size: 5.6rem;
+  }
+  .ball-inner-circle svg {
+    width: 118px;
+    height: 118px;
+    display: block;
+  }
+
+  .giant-ball.ball-drop {
+    animation: dropPop 0.65s cubic-bezier(0.22, 1.45, 0.36, 1);
+  }
+  @keyframes dropPop {
+    0% { transform: translate(-120px, -40px) scale(0.35) rotate(-180deg); opacity: 0; }
+    65% { transform: translate(0, 8px) scale(1.1) rotate(12deg); opacity: 1; }
+    100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .ball-label {
+    font-size: clamp(2.2rem, 4vw, 3.2rem);
+    font-weight: 900;
+    color: var(--green);
+    margin-top: 16px;
+    letter-spacing: 0.4px;
+  }
+  .ball-hint {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #5d4037;
+    margin-top: 6px;
+  }
+
+  .complete-banner {
+    display: none;
+    background: linear-gradient(90deg, #c62828, #e53935, #c62828);
+    color: #fff;
+    border: 4px solid var(--gold-bright);
+    border-radius: 20px;
+    padding: 14px 26px;
+    font-size: 1.7rem;
+    font-weight: 900;
+    margin-top: 14px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+    animation: popSimple 0.4s ease;
+  }
+  @keyframes popSimple {
+    0% { transform: scale(0.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Large Touchscreen Spin Button */
+  .btn-spin {
+    font-family: inherit;
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 900;
+    padding: 20px 52px;
+    width: min(94%, 540px);
+    border: 6px solid var(--gold-bright);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #e53935 0%, #b71c1c 100%);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 10px 0 #7f0000, 0 18px 30px rgba(0,0,0,0.32);
+    margin-top: 16px;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn-spin:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn-spin:active:not(:disabled) { transform: translateY(8px); box-shadow: 0 2px 0 #7f0000; }
+  .btn-spin:disabled {
+    background: #78909c;
+    border-color: #cfd8dc;
+    box-shadow: 0 5px 0 #455a64;
+    cursor: not-allowed;
+  }
+
+  /* ================= RIGHT: CLASSIC BLACK MASTER BINGO BOARD ================= */
+  .masterboard {
+    background: linear-gradient(180deg, #1e2228 0%, #121418 100%);
+    border: 7px solid #3c424d;
+    border-radius: 30px;
+    padding: 18px 20px 22px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45), inset 0 2px 8px rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .mb-header {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    background: #0f1115;
+    padding: 12px;
+    border-radius: 18px;
+    border: 2px solid #343a44;
+  }
+  .mb-letter {
+    font-size: 2.1rem;
+    font-weight: 900;
+    color: #fff;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+  }
+  .mb-letter.b { background: #1e88e5; }
+  .mb-letter.i { background: #d32f2f; }
+  .mb-letter.n { background: #fbc02d; color: #181a1f; }
+  .mb-letter.g { background: #43a047; }
+  .mb-letter.o { background: #8e24aa; }
+
+  .mb-subtitle {
+    text-align: center;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #b0bec5;
+    letter-spacing: 0.6px;
+  }
+
+  .mb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 12px;
+    flex: 1;
+    align-content: start;
+  }
+
+  .mb-slot {
+    background: radial-gradient(circle at center, #0e1014 60%, #1c2026 100%);
+    border: 3px solid #2e3440;
+    border-radius: 20px;
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 118px;
+    box-shadow: inset 0 4px 10px rgba(0,0,0,0.65);
+    transition: all 0.25s ease;
+    position: relative;
+  }
+
+  .slot-ball {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 900;
+    color: #4b5563;
+    background: #1a1e24;
+    border: 2px dashed #374151;
+    transition: all 0.3s ease;
+    padding: 6px;
+  }
+  .slot-ball svg {
+    width: 44px;
+    height: 44px;
+    display: block;
+  }
+  .slot-label {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #6b7280;
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  .mb-slot.called {
+    background: #22262f;
+    border-color: var(--gold);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+  .mb-slot.called .slot-ball {
+    border: 3px solid rgba(255,255,255,0.9);
+    color: #181a1f;
+    background: radial-gradient(circle at 30% 25%, #ffffff, #e5e7eb);
+    box-shadow:
+      inset -4px -5px 8px rgba(0,0,0,0.22),
+      0 0 12px rgba(255,255,255,0.25);
+  }
+  .mb-slot.called .slot-label {
+    color: #fff;
+  }
+
+  .mb-slot.latest {
+    border: 4px solid var(--gold-bright);
+    box-shadow: 0 0 22px rgba(255, 213, 79, 0.85);
+    transform: scale(1.06);
+  }
+  .mb-slot.latest::after {
+    content: "LATEST";
+    position: absolute;
+    top: -10px;
+    right: -6px;
+    background: var(--red);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 2px solid #fff;
+  }
+
+  @media (max-width: 1120px) {
+    .stage-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .cage-wrapper { width: 300px; height: 310px; }
+    .cage-drum { width: 240px; height: 240px; }
+    .cage-stand { width: 260px; height: 165px; }
+    .mini-ball { width: 52px; height: 52px; }
+    .mini-ball-label { font-size: 0.62rem; }
+    .mini-ball-label.single-letter { font-size: 1.3rem; width: 30px; height: 30px; }
+    .giant-ball { width: 190px; height: 190px; }
+    .ball-inner-circle { width: 126px; height: 126px; font-size: 4.2rem; }
+    .ball-inner-circle svg { width: 84px; height: 84px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Christmas Lights -->
+  <div class="lights-bar" id="lights-bar"></div>
+
+  <!-- Snowflakes & Sparkles Canvas -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Welcome Screen -->
+  <section id="welcome-screen">
+    <div class="welcome-card">
+      <div class="welcome-decos">🎄 🎱 ⭐ 🎅 🔔</div>
+      <h1 class="welcome-title">Christmas Bingo Cage!</h1>
+      <p class="welcome-sub">Tap the cage or press spin • Match your card!</p>
+      <button class="btn-start" id="btn-start-game">▶ START GAME</button>
+    </div>
+  </section>
+
+  <!-- Main App -->
+  <main class="app">
+    <header>
+      <div class="brand">
+        <span style="font-size:2.3rem;">🎅</span>
+        <h1>Christmas Bingo Cage</h1>
+      </div>
+
+      <div class="counter-pill" id="counter-pill">Called: 0 / 11</div>
+
+      <div class="controls">
+        <button class="ctrl-btn music-play" id="btn-play-music">🎵 PLAY MUSIC</button>
+        <button class="ctrl-btn music-pause" id="btn-pause-music">⏸ PAUSE MUSIC</button>
+        <button class="ctrl-btn sfx-btn" id="btn-toggle-sfx">🔊 SFX: ON</button>
+        <button class="ctrl-btn fs-btn" id="btn-fullscreen">⛶ FULLSCREEN</button>
+        <button class="ctrl-btn reset-btn" id="btn-reset">↻ RESET / NEW GAME</button>
+      </div>
+    </header>
+
+    <section class="stage-grid">
+      <!-- LEFT: Big Spinning Wire Bingo Cage & Giant Ball Reveal -->
+      <div class="cage-stage">
+        <div class="cage-layout">
+          <div class="cage-wrapper" id="cage-touch-target" title="Tap the cage to spin!">
+            <div class="cage-stand"></div>
+            <div class="ball-chute"></div>
+            <div class="cage-handle" id="cage-handle"></div>
+            <div class="cage-drum" id="cage-drum">
+              <div class="drum-balls" id="drum-balls"></div>
+              <div class="wire-ring wire-v1"></div>
+              <div class="wire-ring wire-v2"></div>
+              <div class="wire-ring wire-d1"></div>
+              <div class="wire-cross"></div>
+              <div class="wire-cross c2"></div>
+              <div class="wire-cross c3"></div>
+            </div>
+          </div>
+
+          <div class="reveal-zone">
+            <div class="giant-ball" id="giant-ball">
+              <div class="ball-inner-circle is-emoji" id="ball-inner">🎄</div>
+            </div>
+            <div class="ball-label" id="ball-label">Ready to Spin!</div>
+            <div class="ball-hint" id="ball-hint">Tap the cage or button below to spin!</div>
+            <div class="complete-banner" id="complete-banner">
+              🎉 BINGO! All items have been called! 🎉
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-spin" id="btn-spin">🎱 SPIN THE CAGE!</button>
+      </div>
+
+      <!-- RIGHT: Classic Black Master Bingo Board -->
+      <aside class="masterboard">
+        <div class="mb-header">
+          <div class="mb-letter b">B</div>
+          <div class="mb-letter i">I</div>
+          <div class="mb-letter n">N</div>
+          <div class="mb-letter g">G</div>
+          <div class="mb-letter o">O</div>
+        </div>
+        <div class="mb-subtitle">MASTER BINGO BOARD — 11 TARGETS</div>
+        <div class="mb-grid" id="mb-grid"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    /* ==========================================================
+       0. CUSTOM SVG ICONS FOR JUICE & KITE (100% OFFLINE & UNIVERSAL)
+       ========================================================== */
+    const JUICE_SVG = `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M56 32 L56 16 Q56 10 62 10 L74 10" fill="none" stroke="#e53935" stroke-width="6" stroke-linecap="round"/>
+        <polygon points="28,32 72,32 64,22 36,22" fill="#ffb74d" stroke="#e65100" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="28" y="32" width="44" height="58" rx="4" fill="#ff9800" stroke="#e65100" stroke-width="3.5"/>
+        <rect x="60" y="32" width="12" height="58" rx="2" fill="#f57c00" opacity="0.6"/>
+        <rect x="28" y="48" width="44" height="24" fill="#fff8e1" stroke="#e65100" stroke-width="2"/>
+        <circle cx="50" cy="60" r="9" fill="#ff9800" stroke="#e65100" stroke-width="2"/>
+        <circle cx="50" cy="60" r="6" fill="#ffeb3b"/>
+        <path d="M50 51 Q54 46 58 49 Q55 53 50 51 Z" fill="#43a047"/>
+      </svg>
+    `;
+
+    const KITE_SVG = `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 66 Q42 76 52 84 Q60 90 50 96" fill="none" stroke="#5d4037" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="46,74 40,70 40,78" fill="#ffd54f" stroke="#f57f17" stroke-width="1.5"/>
+        <polygon points="46,74 52,70 52,78" fill="#ffd54f" stroke="#f57f17" stroke-width="1.5"/>
+        <polygon points="52,84 46,81 46,87" fill="#69f0ae" stroke="#1b5e20" stroke-width="1.5"/>
+        <polygon points="52,84 58,81 58,87" fill="#69f0ae" stroke="#1b5e20" stroke-width="1.5"/>
+        <polygon points="50,8 22,36 50,36" fill="#e53935"/>
+        <polygon points="50,8 78,36 50,36" fill="#1e88e5"/>
+        <polygon points="22,36 50,66 50,36" fill="#ffd54f"/>
+        <polygon points="78,36 50,66 50,36" fill="#43a047"/>
+        <polygon points="50,8 78,36 50,66 22,36" fill="none" stroke="#37474f" stroke-width="3.5" stroke-linejoin="round"/>
+        <line x1="50" y1="8" x2="50" y2="66" stroke="#37474f" stroke-width="3"/>
+        <line x1="22" y1="36" x2="78" y2="36" stroke="#37474f" stroke-width="3"/>
+      </svg>
+    `;
+
+    /* ==========================================================
+       1. EXACT 11 TARGET ITEMS (WITH SHORT BALL LABELS FOR CAGE)
+       ========================================================== */
+    const BINGO_ITEMS = [
+      { id: "upper-J", name: "Uppercase J", ballText: "J",         visual: "J",       isLetter: true,  isSvg: false, color: "#1e88e5", dark: "#0d47a1" },
+      { id: "lower-j", name: "Lowercase j", ballText: "j",         visual: "j",       isLetter: true,  isSvg: false, color: "#43a047", dark: "#1b5e20" },
+      { id: "upper-K", name: "Uppercase K", ballText: "K",         visual: "K",       isLetter: true,  isSvg: false, color: "#fbc02d", dark: "#f57f17" },
+      { id: "lower-k", name: "Lowercase k", ballText: "k",         visual: "k",       isLetter: true,  isSvg: false, color: "#8e24aa", dark: "#4a148c" },
+      { id: "jet",     name: "Jet",         ballText: "Jet",       visual: "✈️",      isLetter: false, isSvg: false, color: "#039be5", dark: "#01579b" },
+      { id: "juice",   name: "Juice",       ballText: "Juice",     visual: JUICE_SVG, isLetter: false, isSvg: true,  color: "#fb8c00", dark: "#e65100" },
+      { id: "kite",    name: "Kite",        ballText: "Kite",      visual: KITE_SVG,  isLetter: false, isSvg: true,  color: "#e53935", dark: "#8e0000" },
+      { id: "key",     name: "Key",         ballText: "Key",       visual: "🔑",      isLetter: false, isSvg: false, color: "#fdd835", dark: "#f9a825" },
+      { id: "santa",   name: "Santa",       ballText: "Santa",     visual: "🎅",      isLetter: false, isSvg: false, color: "#d32f2f", dark: "#7f0000" },
+      { id: "xmas",    name: "Christmas",   ballText: "Christmas", visual: "🎄",      isLetter: false, isSvg: false, color: "#2e7d32", dark: "#0d3b10" },
+      { id: "bells",   name: "Bells",       ballText: "Bells",     visual: "🔔",      isLetter: false, isSvg: false, color: "#f9a825", dark: "#b26a00" }
+    ];
+
+    /* Well-spaced coordinates (%) inside the 320px circular cage so all 11 labels are readable */
+    const CAGE_SLOTS = [
+      { x: 50, y: 18 },
+      { x: 26, y: 31 }, { x: 74, y: 31 },
+      { x: 50, y: 41 },
+      { x: 20, y: 55 }, { x: 80, y: 55 },
+      { x: 39, y: 63 }, { x: 63, y: 63 },
+      { x: 26, y: 78 }, { x: 50, y: 83 }, { x: 74, y: 78 }
+    ];
+
+    /* ==========================================================
+       2. STATE & DOM REFERENCES
+       ========================================================== */
+    let remainingItems = [];
+    let calledItems = [];
+    let isSpinning = false;
+    let sfxEnabled = true;
+
+    const welcomeScreen = document.getElementById("welcome-screen");
+    const cageTouchTarget = document.getElementById("cage-touch-target");
+    const cageDrum = document.getElementById("cage-drum");
+    const cageHandle = document.getElementById("cage-handle");
+    const drumBallsEl = document.getElementById("drum-balls");
+    const giantBall = document.getElementById("giant-ball");
+    const ballInner = document.getElementById("ball-inner");
+    const ballLabel = document.getElementById("ball-label");
+    const ballHint = document.getElementById("ball-hint");
+    const completeBanner = document.getElementById("complete-banner");
+    const counterPill = document.getElementById("counter-pill");
+    const btnSpin = document.getElementById("btn-spin");
+    const mbGrid = document.getElementById("mb-grid");
+    const btnToggleSfx = document.getElementById("btn-toggle-sfx");
+    const btnFullscreen = document.getElementById("btn-fullscreen");
+
+    /* Build String Lights */
+    (function buildLights() {
+      const bar = document.getElementById("lights-bar");
+      const colors = ["r", "g", "y", "w"];
+      for (let i = 0; i < 24; i++) {
+        const b = document.createElement("div");
+        b.className = "bulb " + colors[i % colors.length];
+        bar.appendChild(b);
+      }
+    })();
+
+    function renderDrumBalls() {
+      drumBallsEl.innerHTML = "";
+      remainingItems.forEach((item, idx) => {
+        const el = document.createElement("div");
+        el.className = "mini-ball";
+        el.style.background = `radial-gradient(circle at 30% 30%, #fff 0%, ${item.color} 35%, ${item.dark} 100%)`;
+
+        const slot = CAGE_SLOTS[idx % CAGE_SLOTS.length];
+        el.style.left = `${slot.x}%`;
+        el.style.top = `${slot.y}%`;
+
+        let labelClass = "mini-ball-label";
+        if (item.isLetter) labelClass += " single-letter";
+        else if (item.ballText.length >= 7) labelClass += " long-word";
+
+        el.innerHTML = `<span class="${labelClass}">${item.ballText}</span>`;
+        drumBallsEl.appendChild(el);
+      });
+    }
+
+    function renderMasterboard() {
+      mbGrid.innerHTML = "";
+      const latestId = calledItems.length > 0 ? calledItems[calledItems.length - 1].id : null;
+
+      BINGO_ITEMS.forEach((item) => {
+        const isCalled = calledItems.some((c) => c.id === item.id);
+        const isLatest = item.id === latestId;
+
+        const slot = document.createElement("div");
+        slot.className = "mb-slot" + (isCalled ? " called" : "") + (isLatest ? " latest" : "");
+
+        const ballStyle = isCalled
+          ? `style="box-shadow: 0 0 0 4px ${item.color}, inset -3px -4px 7px rgba(0,0,0,0.22);"`
+          : "";
+
+        const innerContent = isCalled ? item.visual : "?";
+        slot.innerHTML = `
+          <div class="slot-ball" ${ballStyle}>${innerContent}</div>
+          <div class="slot-label">${isCalled ? item.name : "•••"}</div>
+        `;
+        mbGrid.appendChild(slot);
+      });
+    }
+
+    function updateCounter() {
+      counterPill.textContent = `Called: ${calledItems.length} / ${BINGO_ITEMS.length}`;
+    }
+
+    function resetGame() {
+      remainingItems = [...BINGO_ITEMS];
+      calledItems = [];
+      isSpinning = false;
+
+      cageDrum.classList.remove("spinning");
+      cageHandle.classList.remove("cranking");
+
+      giantBall.style.background = "radial-gradient(circle at 30% 28%, #ff7961, #d32f2f 55%, #7f0000 100%)";
+      ballInner.className = "ball-inner-circle is-emoji";
+      ballInner.innerHTML = "🎄";
+      ballLabel.textContent = "Ready to Spin!";
+      ballHint.style.display = "block";
+      completeBanner.style.display = "none";
+
+      btnSpin.disabled = false;
+      btnSpin.textContent = "🎱 SPIN THE CAGE!";
+
+      renderDrumBalls();
+      renderMasterboard();
+      updateCounter();
+    }
+
+    function spinAndPick() {
+      if (isSpinning || remainingItems.length === 0) return;
+      ensureAudioContext();
+
+      isSpinning = true;
+      btnSpin.disabled = true;
+      ballLabel.textContent = "Spinning...";
+      ballHint.style.display = "none";
+
+      cageDrum.classList.add("spinning");
+      cageHandle.classList.add("cranking");
+      playCageRattle();
+
+      setTimeout(() => {
+        cageDrum.classList.remove("spinning");
+        cageHandle.classList.remove("cranking");
+
+        const idx = Math.floor(Math.random() * remainingItems.length);
+        const item = remainingItems.splice(idx, 1)[0];
+        calledItems.push(item);
+
+        giantBall.classList.remove("ball-drop");
+        void giantBall.offsetWidth;
+        giantBall.style.background = `radial-gradient(circle at 30% 28%, #ffffff 0%, ${item.color} 32%, ${item.dark} 100%)`;
+        ballInner.className = "ball-inner-circle" + (item.isLetter || item.isSvg ? "" : " is-emoji");
+        ballInner.innerHTML = item.visual;
+        giantBall.classList.add("ball-drop");
+
+        ballLabel.textContent = item.name;
+
+        renderDrumBalls();
+        renderMasterboard();
+        updateCounter();
+        burstSparkles(48);
+        playSelectSfx();
+
+        isSpinning = false;
+
+        if (remainingItems.length === 0) {
+          completeBanner.style.display = "block";
+          btnSpin.disabled = true;
+          btnSpin.textContent = "✅ ALL ITEMS CALLED!";
+          burstSparkles(95);
+          playCompleteSfx();
+        } else {
+          btnSpin.disabled = false;
+        }
+      }, 1150);
+    }
+
+    /* ==========================================================
+       3. WEB AUDIO API — OFFLINE CHRISTMAS MELODY & CAGE RATTLE
+       ========================================================== */
+    let audioCtx = null;
+    let musicTimer = null;
+    let isMusicPlaying = false;
+    let noteIndex = 0;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playTone(freq, durationSec, volume, type = "triangle") {
+      if (!audioCtx || freq <= 0) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + durationSec + 0.02);
+    }
+
+    function playCageRattle() {
+      if (!sfxEnabled || !audioCtx) return;
+      for (let i = 0; i < 12; i++) {
+        setTimeout(() => {
+          const pitch = 280 + Math.random() * 420;
+          playTone(pitch, 0.055, 0.08, "square");
+        }, i * 85);
+      }
+    }
+
+    function playSelectSfx() {
+      if (!sfxEnabled || !audioCtx) return;
+      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.25, 0.14, "sine"), i * 65);
+      });
+    }
+
+    function playCompleteSfx() {
+      if (!sfxEnabled || !audioCtx) return;
+      [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.4, 0.16, "triangle"), i * 110);
+      });
+    }
+
+    const N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, R: 0 };
+    const MELODY = [
+      [N.E5, 1], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5], [N.E5, 3], [N.R, 1],
+      [N.F5, 1], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
+      [N.F5, 1], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
+      [N.E5, 1], [N.D5, 1], [N.D5, 1], [N.E5, 1], [N.D5, 2], [N.G5, 2],
+      [N.E5, 1], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5], [N.E5, 3], [N.R, 1],
+      [N.F5, 1], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
+      [N.F5, 1], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
+      [N.G5, 1], [N.G5, 1], [N.F5, 1], [N.D5, 1], [N.C5, 3], [N.R, 1]
+    ];
+
+    function scheduleNextNote() {
+      if (!isMusicPlaying) return;
+      const [freq, beats] = MELODY[noteIndex];
+      const durMs = beats * 270;
+      playTone(freq, (durMs / 1000) * 0.88, 0.06, "triangle");
+      noteIndex = (noteIndex + 1) % MELODY.length;
+      musicTimer = setTimeout(scheduleNextNote, durMs);
+    }
+
+    function playMusic() {
+      ensureAudioContext();
+      if (isMusicPlaying) return;
+      isMusicPlaying = true;
+      scheduleNextNote();
+    }
+    function pauseMusic() {
+      isMusicPlaying = false;
+      clearTimeout(musicTimer);
+    }
+
+    /* ==========================================================
+       4. SNOWFLAKES & SPARKLES
+       ========================================================== */
+    const canvas = document.getElementById("fx-canvas");
+    const ctx = canvas.getContext("2d");
+    let snowflakes = [];
+    let sparkles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    for (let i = 0; i < 42; i++) {
+      snowflakes.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 3.5 + 1.5,
+        vy: Math.random() * 1.1 + 0.5,
+        vx: (Math.random() - 0.5) * 0.5,
+        alpha: Math.random() * 0.6 + 0.25
+      });
+    }
+
+    function burstSparkles(count) {
+      const cx = canvas.width * 0.42;
+      const cy = canvas.height * 0.48;
+      const symbols = ["⭐", "✨", "❄️", "🎄"];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 8 + 3;
+        sparkles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          size: Math.random() * 15 + 14,
+          life: 1,
+          decay: Math.random() * 0.02 + 0.015,
+          char: symbols[Math.floor(Math.random() * symbols.length)]
+        });
+      }
+    }
+
+    function animateFx() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const s of snowflakes) {
+        s.y += s.vy; s.x += s.vx;
+        if (s.y > canvas.height + 10) { s.y = -10; s.x = Math.random() * canvas.width; }
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.fill();
+      }
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const p = sparkles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.life -= p.decay;
+        if (p.life <= 0) { sparkles.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.font = `${p.size}px sans-serif`;
+        ctx.fillText(p.char, p.x, p.y);
+        ctx.restore();
+      }
+      requestAnimationFrame(animateFx);
+    }
+    animateFx();
+
+    /* ==========================================================
+       5. EVENT LISTENERS
+       ========================================================== */
+    document.getElementById("btn-start-game").addEventListener("click", () => {
+      welcomeScreen.classList.add("hidden");
+      ensureAudioContext();
+    });
+    btnSpin.addEventListener("click", spinAndPick);
+    cageTouchTarget.addEventListener("click", spinAndPick);
+    document.getElementById("btn-reset").addEventListener("click", resetGame);
+    document.getElementById("btn-play-music").addEventListener("click", playMusic);
+    document.getElementById("btn-pause-music").addEventListener("click", pauseMusic);
+
+    btnToggleSfx.addEventListener("click", () => {
+      sfxEnabled = !sfxEnabled;
+      btnToggleSfx.textContent = sfxEnabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+      btnToggleSfx.classList.toggle("muted", !sfxEnabled);
+    });
+
+    btnFullscreen.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>
